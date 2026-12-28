@@ -4,7 +4,7 @@
 
 - modid：`autorainlove`
 - 目标：Minecraft 1.21.11 · Fabric Loader `>=0.20.1` · Fabric API `0.141.7+1.21.11` · Java 21+
-- 仅客户端、仅适配 `mcbi.top`（SunWorld）的起床战争（BedWars1058）；其他服务器自动关闭。
+- 仅客户端、仅适配烈阳之下（SunWorld）的起床战争（BedWars1058）；其他服务器自动关闭。
 - 功能与 main 的 26.x 版本一致：残局判定、`/yuai` 指令、手动按键、自定义 OGG、触发提示文本、开发版日志/采集、`priority` 配置（默认 1，与 HitSpeaker 的 0 联动）。
 - 发布包：`autorainlove-2.1.0+mc1.21.11.jar`
   - [GitHub Release v2.1.0](https://github.com/Senmo-awa/AutoRainlove/releases/tag/v2.1.0)
