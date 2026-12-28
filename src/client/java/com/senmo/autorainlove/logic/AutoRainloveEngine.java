@@ -630,7 +630,7 @@ public final class AutoRainloveEngine {
 			return;
 		}
 		// 聊天栏提示，方便主人直接看到触发原因；文本可完全由配置控制
-		mc.player.sendSystemMessage(Component.literal(message));
+		mc.player.displayClientMessage(Component.literal(message), false);
 		DebugLogger.event("trigger_message", "已显示触发提示文本");
 	}
 

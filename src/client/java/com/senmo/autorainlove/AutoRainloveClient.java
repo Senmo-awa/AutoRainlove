@@ -1,5 +1,6 @@
 package com.senmo.autorainlove;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.senmo.autorainlove.command.YuaiCommand;
 import com.senmo.autorainlove.config.ConfigManager;
 import com.senmo.autorainlove.debug.DebugLogger;
@@ -9,13 +10,14 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,8 +48,8 @@ public final class AutoRainloveClient implements ClientModInitializer {
 
 	private static void registerKeyBinding() {
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
-		manualToggleKey = KeyMappingHelper.registerKeyMapping(
-				new KeyMapping("key.autorainlove.manual_toggle", -1, category));
+		manualToggleKey = KeyBindingHelper.registerKeyBinding(
+				new KeyMapping("key.autorainlove.manual_toggle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, category));
 	}
 
 	private static void registerEvents() {
@@ -55,7 +57,7 @@ public final class AutoRainloveClient implements ClientModInitializer {
 			while (manualToggleKey.consumeClick()) {
 				String feedback = engine.handleManualKey();
 				if (client.player != null) {
-					client.player.sendOverlayMessage(Component.literal(feedback));
+					client.player.displayClientMessage(Component.literal(feedback), true);
 				}
 			}
 			engine.tick();
