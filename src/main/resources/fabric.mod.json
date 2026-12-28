@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "autorainlove",
+  "version": "${version}",
+  "name": "残局自动播放雨爱",
+  "description": "纯客户端模组：仅适配 mcbi.top（SunWorld）的起床战争，进入残局时循环播放《雨爱》。",
+  "authors": [
+    "Senmo"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Senmo-awa/AutoRainlove",
+    "sources": "https://github.com/Senmo-awa/AutoRainlove"
+  },
+  "license": "MIT",
+  "icon": "assets/autorainlove/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.senmo.autorainlove.AutoRainloveClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4.1",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

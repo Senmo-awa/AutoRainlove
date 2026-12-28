@@ -1,0 +1,11 @@
+{
+  "rainlove": {
+    "subtitle": "subtitles.autorainlove.rainlove",
+    "sounds": [
+      {
+        "name": "autorainlove:rainlove",
+        "stream": false
+      }
+    ]
+  }
+}
