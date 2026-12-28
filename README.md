@@ -1,11 +1,11 @@
 # 残局自动播放雨爱 · AutoRainlove
 
-> Minecraft **26.4.1** · Fabric · 纯客户端模组  
+> Minecraft **26.1–26.4.1** · Fabric · 纯客户端模组  
 > **目前仅适配 `mcbi.top`（SunWorld）的起床战争（BedWars1058）**。在其他服务器会自动关闭。
 
 - 中文显示名：**残局自动播放雨爱**
 - modid：`autorainlove`
-- 当前版本：`2.0.0`（适配 Minecraft 26.4.1；开发版为 `2.0.0-dev`）
+- 当前版本：`2.1.0`（26.x 多版本；jar 文件名带 `+mc26.1` 等版本后缀）
 - 仅客户端生效，不向服务器发送数据包或聊天。
 
 ---
@@ -26,12 +26,23 @@
 
 ## 安装
 
-1. 安装 Fabric Loader（`>= 0.20.1`）、Fabric API（`0.170.1+26.4.1`）和 Java 25+。
-2. 把 `autorainlove-2.0.0.jar` 放进 `.minecraft/mods/`。
+1. 安装 Fabric Loader（`>= 0.20.1`）、与你游戏版本对应的 Fabric API，以及 Java 25+。
+2. 按游戏版本选择对应的 jar 放进 `.minecraft/mods/`（见下表）。
 3. 启动后生成：
    - `config/autorainlove.jsonc`：主要配置（带中文注释）
    - `config/autorainlove-state.json`：全局开关与手动音乐开关
 4. 在“控制 → 按键绑定 → 残局自动播放雨爱”里给“手动开关雨爱音乐 / 非适配服务器强制启用”设置按键。
+
+## 多版本
+
+| 目标版本 | 实际支持 | jar | 编译用 Fabric API |
+|---|---|---|---|
+| `26.1` | 26.1 / 26.1.1 / 26.1.2 | `autorainlove-2.1.0+mc26.1.jar` | 0.145.4+26.1.1（编译基准 26.1.1） |
+| `26.2` | 26.2 | `autorainlove-2.1.0+mc26.2.jar` | 0.161.2+26.2 |
+| `26.3` | 26.3 | `autorainlove-2.1.0+mc26.3.jar` | 0.170.0+26.3 |
+| `26.4` | 26.4 / 26.4.1 | `autorainlove-2.1.0+mc26.4.jar` | 0.169.4+26.4（编译基准 26.4.0） |
+
+每个 jar 的 `fabric.mod.json` 使用对应的 `~26.1` / `~26.2` / `~26.3` / `~26.4` 依赖范围。Fabric API 请安装与你的游戏版本匹配的版本。
 
 ## 指令
 
@@ -110,15 +121,20 @@
 环境：JDK 25，Gradle Wrapper 9.9.4。
 
 ```powershell
-.\gradlew.bat build                  # 开发版
-.\gradlew.bat build -PdevBuild=false # 发布版
+# 26.4.x（默认，编译基准 26.4.0）
+.\gradlew.bat build -PdevBuild=false
+
+# 其他 26.x 版本线
+.\gradlew.bat build -PdevBuild=false -Pminecraft_version=26.1.1 -Pfabric_api_version=0.145.4+26.1.1 -Pmc_target=26.1
+.\gradlew.bat build -PdevBuild=false -Pminecraft_version=26.2 -Pfabric_api_version=0.161.2+26.2 -Pmc_target=26.2
+.\gradlew.bat build -PdevBuild=false -Pminecraft_version=26.3 -Pfabric_api_version=0.170.0+26.3 -Pmc_target=26.3
 ```
 
-产物：`build/libs/autorainlove-2.0.0-dev.jar` / `autorainlove-2.0.0.jar`。
+去掉 `-PdevBuild=false` 即构建对应版本线的开发版。产物：`build/libs/autorainlove-2.1.0+mc<版本>[-dev].jar`。
 
 ## 已知限制
 
-- 目前只适配 Minecraft 26.4.1 + Fabric，且只适配 `mcbi.top` 的 BedWars1058。
+- 当前多版本覆盖 Fabric 的 Minecraft 26.1–26.4.1 稳定版；只适配 `mcbi.top` 的 BedWars1058。
 - 目标服务器判定依赖系统消息；若服务器改文案，需要改配置正则。
 - 1v1 没有队友，床被破坏且自己存活即满足条件。
 - 非目标服务器手动强制启用时为通用兜底规则，准确度取决于该服务器显示的数据。

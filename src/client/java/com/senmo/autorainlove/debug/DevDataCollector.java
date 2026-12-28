@@ -249,7 +249,7 @@ public final class DevDataCollector {
 				entry.addProperty("displayName", team.getDisplayName().getString());
 				entry.addProperty("prefix", team.getPlayerPrefix().getString());
 				entry.addProperty("suffix", team.getPlayerSuffix().getString());
-				entry.addProperty("color", team.getColor().map(Enum::name).orElse(""));
+				entry.addProperty("color", colorName(team.getColor()));
 				entry.addProperty("allowFriendlyFire", team.isAllowFriendlyFire());
 				entry.addProperty("seeFriendlyInvisibles", team.canSeeFriendlyInvisibles());
 				JsonArray players = new JsonArray();
@@ -308,7 +308,7 @@ public final class DevDataCollector {
 	private void addBossBars(JsonObject root) {
 		JsonArray bars = new JsonArray();
 		try {
-			Object overlay = mc.gui.hud.getBossOverlay();
+			Object overlay = getGuiHudPart(mc, "getBossOverlay");
 			Object eventsObject = getField(overlay, "events");
 			if (eventsObject instanceof Map<?, ?> events) {
 				for (Object event : events.values()) {
@@ -332,7 +332,7 @@ public final class DevDataCollector {
 	private void addTabHeaderFooter(JsonObject root) {
 		JsonObject tabStyle = new JsonObject();
 		try {
-			Object tabList = mc.gui.hud.getTabList();
+			Object tabList = getGuiHudPart(mc, "getTabList");
 			Object header = getField(tabList, "header");
 			Object footer = getField(tabList, "footer");
 			tabStyle.addProperty("header", header instanceof Component component ? component.getString() : "");
@@ -342,6 +342,35 @@ public final class DevDataCollector {
 			tabStyle.addProperty("footer", "");
 		}
 		root.add("tabHeaderFooter", tabStyle);
+	}
+
+	/** 26.4 把 BossBar/Tab 移到了 gui.hud，26.1-26.3 仍在 Gui 上；反射兼容两种结构。 */
+	private static Object getGuiHudPart(Minecraft mc, String methodName) throws Exception {
+		try {
+			Field hudField = mc.gui.getClass().getField("hud");
+			Object hud = hudField.get(mc.gui);
+			return hud.getClass().getMethod(methodName).invoke(hud);
+		} catch (NoSuchFieldException e) {
+			return mc.gui.getClass().getMethod(methodName).invoke(mc.gui);
+		}
+	}
+
+	/** 26.1 的 Team.getColor() 返回 ChatFormatting，26.4 返回 Optional&lt;TeamColor&gt;。 */
+	private static String colorName(Object value) {
+		if (value == null) {
+			return "";
+		}
+		if (value instanceof Enum<?> enumValue) {
+			return enumValue.name();
+		}
+		if (value instanceof java.util.Optional<?> optional) {
+			Object inner = optional.orElse(null);
+			if (inner instanceof Enum<?> enumValue) {
+				return enumValue.name();
+			}
+			return inner == null ? "" : String.valueOf(inner);
+		}
+		return String.valueOf(value);
 	}
 
 	private static Object getField(Object target, String name) throws Exception {
