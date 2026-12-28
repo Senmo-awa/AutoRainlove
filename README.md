@@ -1,11 +1,11 @@
 # 残局自动播放雨爱 · AutoRainlove
 
-> Minecraft **26.1–26.4.1** · Fabric · 纯客户端模组  
+> Minecraft **1.21.11 / 26.1–26.4.1** · Fabric · 纯客户端模组  
 > **目前仅适配 `mcbi.top`（SunWorld）的起床战争（BedWars1058）**。在其他服务器会自动关闭。
 
 - 中文显示名：**残局自动播放雨爱**
 - modid：`autorainlove`
-- 当前版本：`2.1.0`（26.x 多版本；jar 文件名带 `+mc26.1` 等版本后缀）
+- 当前版本：`2.1.0`（1.21.11 + 26.x 多版本；jar 文件名带 `+mc1.21.11` / `+mc26.1` 等后缀）
 - 仅客户端生效，不向服务器发送数据包或聊天。
 
 ---
@@ -26,7 +26,7 @@
 
 ## 安装
 
-1. 安装 Fabric Loader（`>= 0.20.1`）、与你游戏版本对应的 Fabric API，以及 Java 25+。
+1. 安装 Fabric Loader（`>= 0.20.1`）、与你游戏版本对应的 Fabric API；26.x 需要 Java 25+，1.21.11 需要 Java 21+。
 2. 按游戏版本选择对应的 jar 放进 `.minecraft/mods/`（见下表）。
 3. 启动后生成：
    - `config/autorainlove.jsonc`：主要配置（带中文注释）
@@ -37,12 +37,13 @@
 
 | 目标版本 | 实际支持 | jar | 编译用 Fabric API |
 |---|---|---|---|
+| `1.21.11` | 1.21.11 | `autorainlove-2.1.0+mc1.21.11.jar` | 0.141.7+1.21.11（Java 21+） |
 | `26.1` | 26.1 / 26.1.1 / 26.1.2 | `autorainlove-2.1.0+mc26.1.jar` | 0.145.4+26.1.1（编译基准 26.1.1） |
 | `26.2` | 26.2 | `autorainlove-2.1.0+mc26.2.jar` | 0.161.2+26.2 |
 | `26.3` | 26.3 | `autorainlove-2.1.0+mc26.3.jar` | 0.170.0+26.3 |
 | `26.4` | 26.4 / 26.4.1 | `autorainlove-2.1.0+mc26.4.jar` | 0.169.4+26.4（编译基准 26.4.0） |
 
-每个 jar 的 `fabric.mod.json` 使用对应的 `~26.1` / `~26.2` / `~26.3` / `~26.4` 依赖范围。Fabric API 请安装与你的游戏版本匹配的版本。
+每个 jar 的 `fabric.mod.json` 使用对应的 `~1.21.11` / `~26.1` / `~26.2` / `~26.3` / `~26.4` 依赖范围。Fabric API 请安装与你的游戏版本匹配的版本。1.21.11 的源码在 [`mc-1.21.11`](https://github.com/Senmo-awa/AutoRainlove/tree/mc-1.21.11) 分支。
 
 ## 指令
 
@@ -132,9 +133,16 @@
 
 去掉 `-PdevBuild=false` 即构建对应版本线的开发版。产物：`build/libs/autorainlove-2.1.0+mc<版本>[-dev].jar`。
 
+1.21.11 版本使用分支中的构建系统：
+
+```powershell
+git switch mc-1.21.11
+.\gradlew.bat build -PdevBuild=false   # 产物 autorainlove-2.1.0+mc1.21.11.jar
+```
+
 ## 已知限制
 
-- 当前多版本覆盖 Fabric 的 Minecraft 26.1–26.4.1 稳定版；只适配 `mcbi.top` 的 BedWars1058。
+- 当前多版本覆盖 Fabric 的 Minecraft 1.21.11 与 26.1–26.4.1 稳定版；只适配 `mcbi.top` 的 BedWars1058。
 - 目标服务器判定依赖系统消息；若服务器改文案，需要改配置正则。
 - 1v1 没有队友，床被破坏且自己存活即满足条件。
 - 非目标服务器手动强制启用时为通用兜底规则，准确度取决于该服务器显示的数据。
