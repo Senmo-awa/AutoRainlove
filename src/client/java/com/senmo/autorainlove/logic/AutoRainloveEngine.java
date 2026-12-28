@@ -663,7 +663,7 @@ public final class AutoRainloveEngine {
 				if (member.equalsIgnoreCase(state.selfName) || chatDead.contains(member)) {
 					continue;
 				}
-				if (!text.contains(member)) {
+				if (!isDeathVictim(text, member)) {
 					continue;
 				}
 				JsonObject data = new JsonObject();
@@ -685,6 +685,19 @@ public final class AutoRainloveEngine {
 			break;
 		}
 		return matched;
+	}
+
+	/**
+	 * 判断系统消息里的“死者”是不是指定队友。
+	 * 只认消息开头的玩家名，避免把“A被队友B击杀”里的击杀者 B 误当成阵亡者。
+	 */
+	private static boolean isDeathVictim(String text, String member) {
+		String clean = text.replaceAll("(?i)§[0-9a-fk-or]", "").trim();
+		if (clean.length() <= member.length() || !clean.regionMatches(true, 0, member, 0, member.length())) {
+			return false;
+		}
+		char next = clean.charAt(member.length());
+		return !(Character.isLetterOrDigit(next) || next == '_');
 	}
 
 	public void resetRound(String reason) {
