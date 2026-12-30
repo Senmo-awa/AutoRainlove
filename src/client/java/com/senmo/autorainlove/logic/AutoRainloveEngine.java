@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import net.minecraft.client.Minecraft;
@@ -23,6 +24,10 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.PlayerScoreEntry;
+import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelData;
 
@@ -445,6 +450,43 @@ public final class AutoRainloveEngine {
 		}
 	}
 
+	/** 计分板兜底：读取自己队伍的存活人数（例如 “蓝 蓝队：2 你” → 2）。读不到返回 -1。 */
+	private int readOwnTeamAliveCount(TeamState st) {
+		if (mc.level == null) {
+			return -1;
+		}
+		Scoreboard scoreboard = mc.level.getScoreboard();
+		Objective sidebar = scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR);
+		if (sidebar == null) {
+			return -1;
+		}
+		String rawName = st.teamName == null || st.teamName.isEmpty() ? st.teamPrefix : st.teamName;
+		String label = sidebarPlain(rawName);
+		if (label.isEmpty()) {
+			return -1;
+		}
+		Pattern countPattern = Pattern.compile(Pattern.quote(label) + "\\s*[：:]\\s*(\\d{1,2})(?:\\D|$)");
+		for (PlayerScoreEntry entry : scoreboard.listPlayerScores(sidebar)) {
+			String line = sidebarPlain(BedWarsDetector.renderSidebarLine(scoreboard, entry));
+			Matcher matcher = countPattern.matcher(line);
+			if (matcher.find()) {
+				return Integer.parseInt(matcher.group(1));
+			}
+		}
+		return -1;
+	}
+
+	private static String sidebarPlain(String text) {
+		if (text == null) {
+			return "";
+		}
+		String clean = text.replaceAll("(?i)§[0-9a-fk-or]", "").trim();
+		if (clean.length() > 2 && ((clean.startsWith("[") && clean.endsWith("]")) || (clean.startsWith("【") && clean.endsWith("】")))) {
+			clean = clean.substring(1, clean.length() - 1).trim();
+		}
+		return clean;
+	}
+
 	/** 目标服务器：系统消息确认终结死亡后，即使 Tab 状态尚未更新，也立即按淘汰处理。 */
 	private void applyTargetFinalDeaths(TeamState st) {
 		for (String member : chatDead) {
@@ -466,7 +508,8 @@ public final class AutoRainloveEngine {
 		boolean soloTeam = state.soloTeam();
 		boolean groupedTeam = state.teamId.startsWith("scoreboard:");
 		boolean bedGone = bedDetector.isBedGone();
-		// 目标服务器：只用“系统消息确认的终结死亡”判断队友是否出局，不依赖 Tab 消失/旁观/重生等待
+		// 目标服务器：以系统消息确认队友终结死亡；计分板队伍存活人数作为缺失消息时的兜底。
+		// 不使用 Tab：这个服务器的 Tab 更新有延迟，且死亡等待重生时也会短暂消失。
 		boolean targetAllTeammatesFinalDead = true;
 		List<String> missingFinalDeaths = new ArrayList<>();
 		if (targetServer) {
@@ -480,6 +523,9 @@ public final class AutoRainloveEngine {
 				}
 			}
 		}
+		int ownTeamAliveCount = targetServer && groupedTeam && bedGone && state.selfAlive ? readOwnTeamAliveCount(state) : -1;
+		boolean targetScoreboardSolo = ownTeamAliveCount == 1;
+		boolean targetAllTeammatesOut = targetAllTeammatesFinalDead || targetScoreboardSolo;
 
 		// 以下变量仅用于非目标服务器的通用兜底规则
 		boolean teammatesUnknown = !soloTeam && !state.tabReliable && !state.unknownTeammates.isEmpty();
@@ -489,7 +535,7 @@ public final class AutoRainloveEngine {
 		if (targetServer) {
 			// BedWars1058 蓝图：共享队伍前缀 + 己方床已破坏 + 队友全部终结死亡 + 自己存活。
 			// 条件只由客户端已收到的系统消息决定，不等待 Tab 更新或重生倒计时。
-			rawCondition = state.valid() && state.selfAlive && groupedTeam && bedGone && targetAllTeammatesFinalDead;
+			rawCondition = state.valid() && state.selfAlive && groupedTeam && bedGone && targetAllTeammatesOut;
 		} else {
 			rawCondition = state.valid() && state.selfAlive && state.aliveTeammates.isEmpty() && !teammatesUnknown
 					&& !respawnPending && bedRequirementMet;
@@ -505,10 +551,12 @@ public final class AutoRainloveEngine {
 				reason = "等待识别起床战争队伍前缀";
 			} else if (!bedGone) {
 				reason = "目标服务器：需先检测到己方床被破坏";
-			} else if (!targetAllTeammatesFinalDead) {
+			} else if (!targetAllTeammatesOut) {
 				reason = "等待队友终结死亡：" + String.join(", ", missingFinalDeaths);
 			} else if (soloTeam) {
 				reason = "1v1/单人队伍且己方床已破坏";
+			} else if (targetScoreboardSolo) {
+				reason = "己方床已破坏且计分板确认队友全部出局（队伍存活 1）";
 			} else {
 				reason = "己方床已破坏且队友均已终结死亡";
 			}
@@ -548,6 +596,8 @@ public final class AutoRainloveEngine {
 			data.addProperty("chatDeadTeammates", String.join(",", state.chatDeadTeammates));
 			data.addProperty("finalDeadFromChat", String.join(",", chatDead));
 			data.addProperty("targetAllTeammatesFinalDead", targetAllTeammatesFinalDead);
+			data.addProperty("ownTeamAliveCount", ownTeamAliveCount);
+			data.addProperty("targetScoreboardSolo", targetScoreboardSolo);
 			data.addProperty("missingFinalDeaths", String.join(",", missingFinalDeaths));
 			data.addProperty("tabReliable", state.tabReliable);
 			data.addProperty("targetServer", targetServer);
